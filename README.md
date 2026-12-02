@@ -80,7 +80,28 @@ Running totals for today, the week and all time, broken down by feature, with th
 own cost shown honestly as a net figure.
 
 ### Lean skill
-Say "go lean" or "save tokens" and Claude follows a short set of token-saving working rules.
+A short set of token-saving working rules Claude follows for the rest of the session. Start it
+either way:
+
+- **Say it:** "go lean", "save tokens", "I'm low on tokens", or ask why context is filling up.
+  Claude matches on meaning and loads the skill itself (it may occasionally miss).
+- **Run it:** `/apocs-optimizer:lean` (or `/lean` if no other skill uses that name). Always works.
+
+The rules: read files by line range, filter command output instead of dumping logs, send wide
+searches to the Explore subagent, use Grep/Glob instead of reading whole folders, keep answers
+short, and suggest switching off unused MCP servers and compacting at natural breaks.
+
+Costs ~40 tokens per message to be available and ~150 once when loaded. It is guidance, not a
+hook: after a compact, say "go lean" again to bring the rules back in full.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/aco` | Opens the Apoc's Claude Optimizer panel. |
+| `/apocs-optimizer:lean` (or `/lean`) | Loads the lean working rules. |
+| "go lean" / "save tokens" | Same, by asking in plain words. |
+| `# full-output` at the end of a shell command | Skips terminal output cleanup for that command. |
 
 ---
 
