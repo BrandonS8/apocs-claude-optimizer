@@ -1,1 +1,1 @@
-{"name": "apocs-optimizer", "version": "0.1.0", "description": "Apoc's Claude Optimizer: context meter, caveman replies, compact, read guards, terminal cleanup, MCP toggles, context audit and leftover-process cleanup", "types": "./types/index.d.ts"}
+{"name": "apocs-optimizer", "version": "0.2.0", "description": "Apoc's Claude Optimizer: context meter, caveman replies, compact, read guards, terminal cleanup, MCP toggles, context audit and leftover-process cleanup", "types": "./types/index.d.ts"}
