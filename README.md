@@ -109,6 +109,8 @@ Then `/reload-plugins`.
 ### The bar
 Always above your prompt:
 
+![The optimizer bar above the Claude Code prompt](docs/bar.png)
+
 - **Context meter**: an always-visible reference for context usage.
 - **Last turn**: how many tokens your last message used.
 - 🦴 **Caveman**: tap to cycle Off → Light → Heavy → Max for shorter replies.
@@ -117,6 +119,9 @@ Always above your prompt:
 - ⚙ opens the panel.
 
 ### The panel (`/aco`)
+
+<img src="docs/panel.png" alt="The Apoc's Claude Optimizer panel" width="420">
+
 - **Settings**: every feature in folded groups, each with an on/off switch. Save setups as
   **presets** and switch between them.
 - **MCP Servers**: every connected server and what it costs per message. One click to turn off.
