@@ -390,8 +390,9 @@ async function compact($: any, keepPlan: boolean) {
 // ---------- Settings (this session) and defaults (new sessions) ----------
 
 async function setOff($: any, list: string[]) {
+  // tool.list is not cached, so the next request already sees the change; no invalidate needed
+  // (the engine refuses `$.ui.invalidate('tool.list')` and shows a notice in the terminal).
   await update($, off, () => list)
-  $.ui.invalidate('tool.list')
   const s = await read($, snap)
   if (s) $.ui.toast(`Tool list changed: your next message re-caches the chat (~${k(s.tokens)} tokens at full price, once).`)
 }
@@ -465,7 +466,6 @@ async function applyDefaults($: any, d: Defaults) {
   await update($, squeezeModel, () => d.squeezeModel)
   await update($, cooldown, () => d.cooldown)
   await update($, extras, () => ({ ...BASE_EXTRAS, ...(d.extras ?? {}), cleanRules: { ...BASE_CLEAN, ...(d.extras?.cleanRules ?? {}) } }))
-  $.ui.invalidate('tool.list')
 }
 
 // ---------- Presets ----------
@@ -1010,7 +1010,8 @@ export const register: Register = on => {
       }
       await $.store.set('reported', y)
     }
-    void $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS })
+    // The panel opens by itself only on a graphical surface (session.attach below); in the
+    // terminal the bar shows and the panel waits for /aco or the Settings chip.
     void refresh($, false)
     if ((await $.store.get('skillTrackSince')) === undefined) await $.store.set('skillTrackSince', Date.now())
     const storedNames = ((await $.store.get('names')) as Record<string, string> | undefined) ?? {}
@@ -1020,8 +1021,14 @@ export const register: Register = on => {
     return next(e)
   })
 
+  on('session.attach', async ($, e, next) => {
+    if (e.surface !== 'terminal') void $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS }).catch(() => {})
+    return next(e)
+  })
+
   on('command.run', { command: 'aco' }, async $ => {
-    await $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS })
+    // focus: in the terminal the keys go straight to the panel (Tab moves, Enter presses, Esc leaves).
+    await $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS, focus: true })
     await refresh($, false)
     return { text: "Apoc's Claude Optimizer opened." }
   })
@@ -1535,22 +1542,29 @@ export const register: Register = on => {
           {shortening === 'busy' ? (
             <Chip id="tighten-cancel" bg="#c0392b" glyph="✕" name="Cancel shortening" isOn onPress={() => cancelShorten($)} />
           ) : shortening === 'done' ? (
-            <Chip id="tighten-undo" bg="#5b6470" glyph="↩" name="Undo shorten" isOn onPress={() => void undoShorten($)} />
+            <Chip id="tighten-undo" bg="#5b6470" glyph={isTerminal ? '↶' : '↩'} name="Undo shorten" isOn onPress={() => void undoShorten($)} />
           ) : (
-            <Chip id="tighten" bg="#d9822b" glyph="✂" name="Shorten Prompt" isOn onPress={() => void tighten($)} />
+            // ✂ and ⚙ (and ↩) have emoji presentation: many terminals draw them two cells wide while
+            // the layout counts one, which eats the next space and shifts every click target after
+            // it. The terminal gets text-presentation look-alikes that are one cell everywhere.
+            <Chip id="tighten" bg="#d9822b" glyph={isTerminal ? '✄' : '✂'} name="Shorten Prompt" isOn onPress={() => void tighten($)} />
           )}
-          <Box flexShrink={0}>
-            <Button key="band-pane" plain dimColor onPress={() => void $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS })}>
-              <Text size="heading">⚙</Text>
-            </Button>
-          </Box>
+          {isTerminal ? (
+            <Chip id="pane" bg="#9aa0a6" glyph="≡" name="Settings" isOn onPress={() => void $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS, focus: true })} />
+          ) : (
+            <Box flexShrink={0}>
+              <Button key="band-pane" plain dimColor onPress={() => void $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS, focus: true })}>
+                <Text size="heading">⚙</Text>
+              </Button>
+            </Box>
+          )}
         </Box>
       </Box>
     )
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text, Button, Progress, Select, Input } = $.ui.resolve(e)
+    const { Box, Text, Button, Select, Input } = $.ui.resolve(e)
     const s = await read($, snap)
     const au = await read($, audit)
     const pr = await read($, procs)
@@ -1661,8 +1675,12 @@ export const register: Register = on => {
     // Layout: a settings list. Every card has the same fixed width, so the panel reads as one narrow
     // column however wide the pane is. In a row the label is at the left edge and its control at the
     // right edge; in a card's heading the title is left and its actions right.
+    const isTerminal = e.surface === 'terminal'
     const LINE = '#2e2e2e'
-    const W = 58 // cells
+    // Desktop: one fixed-width column. Terminal: fit the pane (a 58-cell card in a 52-cell pane clips).
+    const W = isTerminal ? Math.max(30, Math.min(58, (e.props.bodyColumns ?? 58) - 1)) : 58 // cells
+    // Only a very narrow terminal stacks a row's controls under its name.
+    const isStacked = isTerminal && W < 40
     const openGroups = await read($, mcpGroups)
     const isGroupOpen = (id: string) => openGroups.includes(id)
     const foldGroup = (id: string) => void update($, mcpGroups, g => (g.includes(id) ? g.filter(x => x !== id) : [...g, id]))
@@ -1672,22 +1690,36 @@ export const register: Register = on => {
         {p.children}
       </Text>
     )
-    const Hint = (p: { children: any }) => (
-      <Text size="caption" dimColor>
-        {p.children}
-      </Text>
-    )
+    // Terminal: explanations longer than a short status are left out; every line counts there.
+    const hintText = (c: any) => (Array.isArray(c) ? c.join('') : typeof c === 'string' ? c : '')
+    const Hint = (p: { children: any }) =>
+      isTerminal && hintText(p.children).length > 44 ? (
+        ''
+      ) : (
+        <Text size="caption" dimColor>
+          {p.children}
+        </Text>
+      )
     // A text link: dim at rest, underlined under the pointer.
+    // Terminal: bracketed like every other button there, so it reads as pressable.
     const LinkButton = (p: { id: string; children: any; onPress: () => void }) => (
       <Box key={`link-${p.id}`}>
-        <Button key={p.id} plain dimColor hover={{ underline: true, dimColor: false }} onPress={p.onPress}>
+        <Button key={p.id} {...(isTerminal ? {} : { plain: true as const })} dimColor hover={{ underline: true, dimColor: false }} onPress={p.onPress}>
           {p.children}
         </Button>
       </Box>
     )
     const Card = (p: { title: any; actions?: any; children?: any }) => (
-      <Box flexDirection="column" width={W} borderStyle="round" borderColor={LINE} paddingX="sm" paddingY="sm" rowGap="xs">
-        <Box flexDirection="row" justifyContent="space-between" alignItems="center" paddingX="sm">
+      <Box
+        flexDirection="column"
+        width={W}
+        borderStyle="round"
+        borderColor={LINE}
+        paddingX={isTerminal ? 1 : 'sm'}
+        paddingY={isTerminal ? 0 : 'sm'}
+        rowGap={isTerminal ? 0 : 'xs'}
+      >
+        <Box flexDirection="row" justifyContent="space-between" alignItems="center" columnGap={2} paddingX={isTerminal ? 0 : 'sm'}>
           {p.title}
           <Box flexDirection="row" alignItems="center" columnGap="md">
             {p.actions ?? ''}
@@ -1697,32 +1729,67 @@ export const register: Register = on => {
       </Box>
     )
     // One setting: name and hint at the left, control(s) at the right edge.
-    const BAR = '#232323'
-    const Row = (p: { name: string; hint?: string; children?: any }) => (
-      <Box flexDirection="row" justifyContent="space-between" alignItems="center" columnGap="md" backgroundColor={BAR} paddingX="sm" paddingY="xs">
-        <Box flexDirection="column" flexShrink={1}>
+    // Terminal: no row shading (a dark fill reads as a smear on light themes and most palettes).
+    const BAR = isTerminal ? undefined : '#232323'
+    const Row = (p: { name: string; hint?: string; children?: any }) =>
+      isStacked ? (
+        <Box flexDirection="column" paddingX="sm">
           <Text weight="medium">{p.name}</Text>
-          {p.hint ? <Hint>{p.hint}</Hint> : ''}
+          <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap="sm">
+            {p.children ?? ''}
+          </Box>
+        </Box>
+      ) : (
+      <Box flexDirection="row" justifyContent="space-between" alignItems="center" columnGap="md" backgroundColor={BAR} paddingX={isTerminal ? 0 : 'sm'} paddingY={isTerminal ? 0 : 'xs'}>
+        <Box flexDirection="column" flexShrink={1}>
+          <Text weight={isTerminal ? 'regular' : 'medium'} wrap={isTerminal ? 'truncate-end' : undefined}>{p.name}</Text>
+          {p.hint && !isTerminal ? <Hint>{p.hint}</Hint> : ''}
         </Box>
         <Box flexDirection="row" alignItems="center" columnGap="sm" flexShrink={0}>
           {p.children ?? ''}
         </Box>
       </Box>
     )
-    const Pick = (p: { id: string; value: string; options: { v: string; label: string }[]; onPick: (v: string) => void }) => (
-      <Select key={`${p.id}-select`} value={p.value} options={p.options.map(o => ({ value: o.v, label: o.label }))} onSelect={v => p.onPick(v)} />
-    )
+    // Terminal: the Select's drop-down list traps the keys inside a pane (and two in a row overlap),
+    // so there each pick is a button that steps to the next choice: [ wait 5 min › ].
+    const Pick = (p: { id: string; value: string; options: { v: string; label: string }[]; onPick: (v: string) => void }) => {
+      if (!isTerminal)
+        return <Select key={`${p.id}-select`} value={p.value} options={p.options.map(o => ({ value: o.v, label: o.label }))} onSelect={v => p.onPick(v)} />
+      const real = p.options.filter(o => o.v !== '')
+      const cur = p.options.find(o => o.v === p.value)
+      if (!real.length)
+        return (
+          <Text size="caption" dimColor>
+            {cur?.label ?? ''}
+          </Text>
+        )
+      const i = real.findIndex(o => o.v === p.value)
+      const nextOpt = real[(i + 1) % real.length]!
+      return (
+        <Button key={`${p.id}-select`} variant="secondary" onPress={() => p.onPick(nextOpt.v)}>
+          {`${cur?.label ?? real[0]!.label} ›`}
+        </Button>
+      )
+    }
     // An on/off switch: a power mark and the word, green when on and red when off.
-    const Power = (p: { id: string; isOn: boolean; onPress: () => void }) => (
-      <Button key={`${p.id}-power`} variant="secondary" onPress={p.onPress}>
-        <Text color={p.isOn ? 'success' : 'error'}>{p.isOn ? '⏻ On' : '⏻ Off'}</Text>
-      </Button>
-    )
+    // Terminal: a bracketed button, "[ ● on ]" in green or "[ ○ off ]" dim.
+    const Power = (p: { id: string; isOn: boolean; onPress: () => void }) =>
+      isTerminal ? (
+        <Button key={`${p.id}-power`} variant="secondary" onPress={p.onPress}>
+          <Text color={p.isOn ? 'success' : undefined} dimColor={!p.isOn}>
+            {p.isOn ? '● on ' : '○ off'}
+          </Text>
+        </Button>
+      ) : (
+        <Button key={`${p.id}-power`} variant="secondary" onPress={p.onPress}>
+          <Text color={p.isOn ? 'success' : 'error'}>{p.isOn ? '⏻ On' : '⏻ Off'}</Text>
+        </Button>
+      )
     // A settings group: folded by default. Header: fold toggle and title at the left; how many are on
     // (and, for a group with a master switch, that switch) at the right.
     const SetGroup = (p: { id: string; title: string; status: string; control?: any; children?: any }) => (
       <Box flexDirection="column">
-        <Box flexDirection="row" justifyContent="space-between" alignItems="center" columnGap="md" backgroundColor={BAR} paddingX="sm" paddingY="xs">
+        <Box flexDirection="row" justifyContent="space-between" alignItems="center" columnGap="md" backgroundColor={BAR} paddingX={isTerminal ? 0 : 'sm'} paddingY={isTerminal ? 0 : 'xs'}>
           <Button key={`fold-${p.id}`} plain onPress={() => foldGroup(p.id)}>
             <Text weight="medium">{`${isGroupOpen(p.id) ? '▾' : '▸'} ${p.title}`}</Text>
           </Button>
@@ -1734,12 +1801,35 @@ export const register: Register = on => {
           </Box>
         </Box>
         {isGroupOpen(p.id) && (
-          <Box flexDirection="column" rowGap="xs" marginTop={1} paddingLeft="md">
+          <Box flexDirection="column" rowGap={isTerminal ? 0 : 'xs'} marginTop={isTerminal ? 0 : 1} paddingLeft={isTerminal ? 2 : 'md'}>
             {p.children ?? ''}
           </Box>
         )}
       </Box>
     )
+    // A share bar: no surface has a Progress element any more. Fixed-width columns (label, track,
+    // value) so every bar starts and ends at the same place; the track is two filled Boxes, which
+    // line up on desktop's proportional font where block characters do not.
+    const Meter = (p: { label: string; value: number; max: number; valueText: string }) => {
+      const cells = Math.max(6, Math.min(16, W - 34))
+      const fill = Math.min(cells, Math.max(p.value > 0 ? 1 : 0, Math.round((p.value / p.max) * cells)))
+      return (
+        <Box flexDirection="row" alignItems="center" columnGap="sm">
+          <Box flexGrow={1} flexShrink={1}>
+            <Text wrap="truncate-end">{p.label}</Text>
+          </Box>
+          <Box flexDirection="row" width={cells} height={1} flexShrink={0}>
+            {fill > 0 ? <Box width={fill} height={1} backgroundColor="#6aa5f7" /> : ''}
+            {cells - fill > 0 ? <Box width={cells - fill} height={1} backgroundColor="#333333" /> : ''}
+          </Box>
+          <Box width={6} flexShrink={0} justifyContent="flex-end">
+            <Text size="caption" dimColor tabular>
+              {p.valueText}
+            </Text>
+          </Box>
+        </Box>
+      )
+    }
     const onCount = (flags: boolean[]) => `${flags.filter(Boolean).length} of ${flags.length} on`
     // Keeps a stored model that is no longer in the list selectable, so the picker never shows blank.
     const withCurrent = (opts: { v: string; label: string }[], v: string) => (opts.some(o => o.v === v) ? opts : [...opts, { v, label: v }])
@@ -1787,7 +1877,7 @@ export const register: Register = on => {
           </Box>
         </Box>
         {isGroupOpen(p.id) && (
-          <Box flexDirection="column" marginTop={1} paddingX="sm" rowGap="xs">
+          <Box flexDirection="column" marginTop={isTerminal ? 0 : 1} paddingX={isTerminal ? 1 : 'sm'} rowGap={isTerminal ? 0 : 'xs'}>
             {p.children ?? ''}
           </Box>
         )}
@@ -1822,7 +1912,14 @@ export const register: Register = on => {
     ].filter(Boolean)
 
     return (
-      <Box flexDirection="column" rowGap="sm" padding="sm">
+      <Box flexDirection="column" rowGap={isTerminal ? 1 : 'sm'} padding={isTerminal ? 0 : 'sm'}>
+        {isTerminal ? (
+          <Box paddingX="sm">
+            <Hint>{e.props.isFocused ? 'Tab move · Enter press · Esc back' : 'ctrl+x tab to use · ctrl+x x to close'}</Hint>
+          </Box>
+        ) : (
+          ''
+        )}
         <Card
           title={
             <Box flexDirection="row" alignItems="center" columnGap="sm">
@@ -1866,14 +1963,14 @@ export const register: Register = on => {
             <Box flexDirection="row" alignItems="center" columnGap="sm">
               <Heading>SETTINGS</Heading>
               {active && !isPresetChanged ? (
-                <Text size="caption" color="#6aa5f7">{`Using Preset: ${active}`}</Text>
+                <Text size="caption" color="#6aa5f7">{isTerminal ? active : `Using Preset: ${active}`}</Text>
               ) : isDefault ? (
                 <Text size="caption" dimColor>
-                  Using Default
+                  {isTerminal ? 'default' : 'Using Default'}
                 </Text>
               ) : (
                 <Text size="caption" color="warning">
-                  ● Using Modified (unsaved)
+                  {isTerminal ? '● unsaved' : '● Using Modified (unsaved)'}
                 </Text>
               )}
             </Box>
@@ -1881,7 +1978,7 @@ export const register: Register = on => {
           actions={
             <Box flexDirection="row" alignItems="center" columnGap="md">
               <LinkButton id="def-save" onPress={() => void saveDefaults($)}>
-                Save as Default
+                {isTerminal ? 'Save' : 'Save as Default'}
               </LinkButton>
               <LinkButton id="def-reset" onPress={() => def && void applyDefaults($, def)}>
                 Reset
@@ -2097,7 +2194,7 @@ export const register: Register = on => {
                 }
               >
                 {s ? (
-                  s.rows.slice(0, 6).map(r => <Progress label={r.name} value={r.tokens} max={Math.max(1, s.tokens)} valueText={k(r.tokens)} />)
+                  s.rows.slice(0, 6).map(r => <Meter label={r.name} value={r.tokens} max={Math.max(1, s.tokens)} valueText={k(r.tokens)} />)
                 ) : (
                   <Hint>Reading…</Hint>
                 )}
