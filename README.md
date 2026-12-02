@@ -182,6 +182,8 @@ again to bring the rules back in full.
 - Works in the Claude Code terminal and the desktop app.
 - Everything stays on your machine. Settings live in Claude Code's own plugin storage.
 - Summaries and AI rewrites call a Claude model, which counts toward your normal usage.
+- Bar looks plain (no coloured badges) after installing or updating? Fully quit the desktop app
+  (including from the system tray / menu bar) and reopen it. A new session isn't always enough.
 - Nothing is hidden for good: anything the guards skip, Claude can get by simply asking again.
 - Some company security setups block certain plugin hooks. Features that rely on them just stay idle.
 
