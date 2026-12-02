@@ -144,7 +144,8 @@ Always above your prompt:
 <details>
 <summary>All settings explained</summary>
 
-- **Caveman Level:** Light (concise), Heavy (clipped fragments), Max. The rule is sent sparingly
+- **Caveman Level:** Light (concise), Heavy (clipped fragments), Max. The rule is re-sent every 20 turns on Light, 8 on Heavy and 5 on
+  Max (sooner if replies drift long)
   and its own cost is subtracted from what it saves, so the total stays honest.
 - **Auto-Compact:** compacts at a context level you choose, keeping your plan, tasks and decisions.
 - **Loop Detector:** after 3 identical failures in a row, stops the next try and asks Claude to rethink.

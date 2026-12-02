@@ -113,8 +113,9 @@ const CAVE_NAMES = ['Off', 'Light', 'Heavy', 'Max']
 const CAVE_HINTS = ['Normal replies', '~15% shorter', '~45% shorter', '~3 lines, shortest']
 /** Rough share of reply text each level cuts; used only for the savings estimate. */
 const CAVE_CUT = [0, 0.15, 0.45, 0.65]
-/** Re-send the rule every this many turns so it stays in recent context. */
-const CAVE_EVERY = 20 // turns before the rule is re-sent anyway
+/** Turns before the rule is re-sent anyway, by level, so it stays in recent context. Stronger
+ * styles drift back to normal prose faster, so they are re-sent more often (~70 tokens each). */
+const CAVE_EVERY = [0, 20, 8, 5]
 // Reply size (tokens) above which a level counts as drifting; two such replies in a row re-send it.
 const CAVE_DRIFT = [0, 0, 250, 90]
 const CAVE_DRIFT_GAP = 3 // turns since the last send before drift can re-send it
@@ -1057,7 +1058,7 @@ export const register: Register = on => {
       const drift = CAVE_DRIFT[level] ?? 0
       const isDrifting =
         drift > 0 && n - sent.turn >= CAVE_DRIFT_GAP && replySizes.length >= 2 && replySizes.slice(-2).every(t => t > drift)
-      const isDue = level !== sent.level || (level > 0 && (n - sent.turn >= CAVE_EVERY || isDrifting))
+      const isDue = level !== sent.level || (level > 0 && (n - sent.turn >= (CAVE_EVERY[level] ?? 20) || isDrifting))
       if (!isDue || (level === 0 && sent.turn < 0)) return r
       const text = level ? caveNote(level) : caveOffNote
       const res = await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } } as any)
