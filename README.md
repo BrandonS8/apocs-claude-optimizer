@@ -45,20 +45,45 @@ you today, this week and overall.
 
 ## Install
 
-In Claude Code, run:
+### Claude desktop app (Code tab)
+
+Built for the desktop app first.
+
+1. **Add this plugin's marketplace (one time).** Open any terminal (Terminal on Mac, PowerShell
+   on Windows) and run:
+   ```
+   claude plugin marketplace add BrandonS8/apocs-claude-optimizer
+   ```
+   No terminal handy? Run `/plugin marketplace add BrandonS8/apocs-claude-optimizer` in any
+   Claude Code session instead. The desktop app reads the same settings.
+2. **Install it in the desktop app.** In the Code tab, click **+** next to the prompt box →
+   **Plugins** → **Browse plugins**. Find **apocs-optimizer**, click install, and pick
+   **User** scope so it's on in every project.
+3. **Start a new session.** The bar appears above your prompt. Type `/aco` to open the panel.
+   The defaults are already on.
+
+**Manage it:** **+** → **Plugins** → **Manage plugins** to turn it off, back on, or uninstall.
+
+**Update:** run `claude plugin update apocs-optimizer@apocs-optimizer` in a terminal, then start
+a new session.
+
+### Claude Code in the terminal
 
 ```
 /plugin marketplace add BrandonS8/apocs-claude-optimizer
 /plugin install apocs-optimizer@apocs-optimizer
 ```
 
-Then `/reload-plugins`. The bar appears above your prompt. That's it: the defaults are already on.
+Then `/reload-plugins`.
 
 <details>
-<summary>Update, remove, or run from a local copy</summary>
+<summary>Update, remove, run from a local copy, or install while the repo is private</summary>
 
 - **Update:** `/plugin marketplace update apocs-optimizer`, then `/reload-plugins`
 - **Remove:** `/plugin uninstall apocs-optimizer@apocs-optimizer`
+- **Private repo:** Claude Code downloads with the git login already on your computer. Run
+  `gh auth login` (or sign in to git another way) with an account that can see the repo first.
+- **Not supported:** cloud sessions (for plugins installed on your computer) and WSL sessions.
 - **Local copy:**
   ```
   git clone https://github.com/BrandonS8/apocs-claude-optimizer.git
