@@ -45,9 +45,19 @@ you today, this week and overall.
 
 ## Install
 
-### Claude desktop app (Code tab)
+### Easiest: ask Claude
 
-Built for the desktop app first.
+Paste this into Claude Code (desktop app or terminal) and send it:
+
+```
+Install the Claude Code plugin "apocs-optimizer" for me at user scope by running:
+claude plugin install apocs-optimizer --marketplace BrandonS8/apocs-claude-optimizer --scope user
+Then tell me to start a new session.
+```
+
+Approve the command when Claude asks. Start a new session and the bar appears above your prompt.
+
+### Claude desktop app (Code tab), by hand
 
 1. **Add this plugin's marketplace (one time).** Open any terminal (Terminal on Mac, PowerShell
    on Windows) and run:
