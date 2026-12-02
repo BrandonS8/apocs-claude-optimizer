@@ -1418,7 +1418,7 @@ export const register: Register = on => {
 
     // A small coloured square with a glyph, like an app icon.
     const Badge = (p: { bg: string; glyph: string }) =>
-      isTerminal ? <Text color={p.bg}>{p.glyph}</Text> : <Text backgroundColor={p.bg} color="#ffffff">{` ${p.glyph} `}</Text>
+      isTerminal ? <Text color={p.bg}>{p.glyph}</Text> : <Text backgroundColor={p.bg} color="inverseText">{` ${p.glyph} `}</Text>
     // Narrow band: icons only, so the row never wraps.
     // bodyColumns is terminal cells; desktop reports a small figure there, so only the terminal shrinks.
     const isNarrow = isTerminal && (e.props.bodyColumns ?? 200) < 110
@@ -1426,7 +1426,7 @@ export const register: Register = on => {
     // A value after a chip's name, as coloured text (no filled block).
     // A chip reads "Name: Value", the value at full size in its own colour.
     const Pill = (p: { children: any; bg?: string }) => (
-      <Text color={p.bg ?? '#b0b0b0'} weight="medium" tabular>{` ${p.children}`}</Text>
+      <Text color={p.bg ?? 'inactive'} weight="medium" tabular>{` ${p.children}`}</Text>
     )
 
     const Chip = (p: { id: string; bg: string; glyph: string; name: string; pill?: string; pillBg?: string; onPress: () => void; isOn?: boolean }) => (
@@ -1442,7 +1442,7 @@ export const register: Register = on => {
     // Menu card rows. A choice shows a dot when current and a ring otherwise; an action shows an arrow.
     const Row = (p: { id: string; isOn: boolean; isAction?: boolean; dot?: string; title: string; hint?: string; onPress: () => void }) => (
       <Box flexDirection="row" alignItems="center" columnGap={1}>
-        <Text color={p.isAction ? '#2f9e6e' : p.isOn ? (p.dot ?? '#e8a33d') : undefined} dimColor={!p.isAction && !p.isOn}>
+        <Text color={p.isAction ? 'success' : p.isOn ? (p.dot ?? 'warning') : undefined} dimColor={!p.isAction && !p.isOn}>
           {p.isAction ? '→' : p.isOn ? '●' : '○'}
         </Text>
         <Button key={`menu-${p.id}`} plain dimColor={!p.isAction && !p.isOn} onPress={p.onPress}>
@@ -1523,21 +1523,21 @@ export const register: Register = on => {
           {/* Settings you change, then actions */}
           <Chip
             id="cave"
-            bg="#7c5cff"
+            bg="permission"
             glyph="🦴"
             name="Caveman"
             pill={CAVE_NAMES[cave]}
-            pillBg={cave ? ['#b0b0b0', '#6aa5f7', '#e8a33d', '#f0736a'][cave] : undefined}
+            pillBg={cave ? ['inactive', 'suggestion', 'warning', 'error'][cave] : undefined}
             isOn={cave > 0}
             onPress={() => void setCaveman($, (cave + 1) % CAVE_NAMES.length)}
           />
-          <Chip id="compact" bg="#2f9e6e" glyph="⇲" name="Compact" isOn={open === 'compact'} onPress={() => toggleMenu('compact')} />
+          <Chip id="compact" bg="success" glyph="⇲" name="Compact" isOn={open === 'compact'} onPress={() => toggleMenu('compact')} />
           {shortening === 'busy' ? (
-            <Chip id="tighten-cancel" bg="#c0392b" glyph="✕" name="Cancel shortening" isOn onPress={() => cancelShorten($)} />
+            <Chip id="tighten-cancel" bg="error" glyph="✕" name="Cancel shortening" isOn onPress={() => cancelShorten($)} />
           ) : shortening === 'done' ? (
-            <Chip id="tighten-undo" bg="#5b6470" glyph="↩" name="Undo shorten" isOn onPress={() => void undoShorten($)} />
+            <Chip id="tighten-undo" bg="inactive" glyph="↩" name="Undo shorten" isOn onPress={() => void undoShorten($)} />
           ) : (
-            <Chip id="tighten" bg="#d9822b" glyph="✂" name="Shorten Prompt" isOn onPress={() => void tighten($)} />
+            <Chip id="tighten" bg="claude" glyph="✂" name="Shorten Prompt" isOn onPress={() => void tighten($)} />
           )}
           <Box flexShrink={0}>
             <Button key="band-pane" plain dimColor onPress={() => void $.ui.open({ id: PANE, title: PANE_TITLE, columns: PANE_COLUMNS })}>
@@ -1866,7 +1866,7 @@ export const register: Register = on => {
             <Box flexDirection="row" alignItems="center" columnGap="sm">
               <Heading>SETTINGS</Heading>
               {active && !isPresetChanged ? (
-                <Text size="caption" color="#6aa5f7">{`Using Preset: ${active}`}</Text>
+                <Text size="caption" color="suggestion">{`Using Preset: ${active}`}</Text>
               ) : isDefault ? (
                 <Text size="caption" dimColor>
                   Using Default
