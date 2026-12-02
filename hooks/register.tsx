@@ -106,8 +106,8 @@ type Day = { turns: number; peak: number; usd: number; saved?: number; rows: Rec
 const CAVE = [
   '',
   'Style: concise. No padding.',
-  'Style: caveman. Short clipped fragments. No articles, filler, hedging, preamble, recap or sign-off. Bullets over prose. Code, paths, numbers, errors exact. E.g. "Fixed null check auth.ts:42. Tests pass."',
-  'Style: max caveman. 3 lines max unless asked. Fragments, symbols (→ ✓ ✗). No intro, outro or explanation. Code, paths, numbers, errors exact. E.g. "auth.ts:42 null → fixed ✓"',
+  'Style: caveman. Clipped fragments, bullets. No articles, filler, hedging, intro, recap, sign-off. Code, paths, numbers, errors exact. E.g. "Fixed null check auth.ts:42. Tests pass."',
+  'Style: max caveman. ≤3 lines unless asked. Fragments, symbols (→ ✓ ✗). No intro, outro, explanation. Code, paths, numbers, errors exact. E.g. "auth.ts:42 null → fixed ✓"',
 ]
 const CAVE_NAMES = ['Off', 'Light', 'Heavy', 'Max']
 const CAVE_HINTS = ['Normal replies', '~15% shorter', '~45% shorter', '~3 lines, shortest']
@@ -124,8 +124,8 @@ const replySizes: number[] = []
 // Rule notes in the chat since the last compact, in tokens: re-read from cache every turn.
 let caveInChat = 0
 const caveNote = (level: number) =>
-  `[Apoc's Optimizer, user setting: caveman ${CAVE_NAMES[level]}, until changed.] ${CAVE[level]}`
-const caveOffNote = "[Apoc's Optimizer, user setting: caveman off. Normal style again.]"
+  `[ACO user setting] ${CAVE[level]}`
+const caveOffNote = '[ACO user setting] Style: normal again.'
 
 const SQUEEZE_AT = 6000 // characters of Bash output before Haiku summarises it
 
