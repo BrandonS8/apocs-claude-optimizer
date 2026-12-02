@@ -1,0 +1,11 @@
+{
+  "name": "apocs-optimizer",
+  "owner": { "name": "Apoc" },
+  "plugins": [
+    {
+      "name": "apocs-optimizer",
+      "source": "./",
+      "description": "Apoc's Claude Optimizer: context meter, caveman replies, compact, read guards, terminal cleanup, MCP toggles, context audit and leftover-process cleanup"
+    }
+  ]
+}
