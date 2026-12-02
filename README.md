@@ -38,7 +38,7 @@ A slim row that is always there:
 
 | Item | What it does |
 | --- | --- |
-| Context meter | How full the context window is, at a glance. |
+| Context meter | An always-visible reference for context usage. |
 | Last turn | Tokens the last turn used (or freed, after a compact). |
 | 🦴 Caveman | Cycles reply style: Off → Light → Heavy → Max. Shorter replies, fewer output tokens. |
 | ⇲ Compact | Compact the chat now, keeping your plan, tasks and decisions in full. |
