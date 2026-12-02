@@ -20,7 +20,7 @@ All-in-one token and context optimizer for Claude Code. Open the panel with `/ac
 ## Install
 
 ```
-/plugin marketplace add <owner>/<repo>
+/plugin marketplace add BrandonS8/apocs-claude-optimizer
 /plugin install apocs-optimizer@apocs-optimizer
 ```
 
